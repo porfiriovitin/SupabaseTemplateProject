@@ -1,48 +1,73 @@
 ## Pré-requisitos
 
 - [Node.js](https://nodejs.org/)
-- [Docker](https://www.docker.com/) e [Docker Compose](https://docs.docker.com/compose/)
 - [npm](https://www.npmjs.com/)
+- Conta no [Supabase](https://supabase.com/)
 
 ## Configuração do Ambiente
 
-1. **Defina as credenciais do banco de dados**
+1. **Configure o banco de dados no Supabase**
 
-   Copie o arquivo `.env.example` para `.env` e preencha as variáveis de ambiente com suas credenciais do PostgreSQL:
+   - Crie um novo projeto no [Supabase](https://supabase.com/)
+   - Acesse o **SQL Editor** e execute o seguinte comando:
+
+   ```sql
+   -- Create custom user
+   create user "prisma" with password 'custom_password' bypassrls createdb;
+   -- extend prisma's privileges to postgres (necessary to view changes in Dashboard)
+   grant "prisma" to "postgres";
+   -- Grant it necessary permissions over the relevant schemas (public)
+   grant usage on schema public to prisma;
+   grant create on schema public to prisma;
+   grant all on all tables in schema public to prisma;
+   grant all on all routines in schema public to prisma;
+   grant all on all sequences in schema public to prisma;
+   alter default privileges for role postgres in schema public grant all on tables to prisma;
+   alter default privileges for role postgres in schema public grant all on routines to prisma;
+   alter default privileges for role postgres in schema public grant all on sequences to prisma;
+   ```
+
+2. **Obtenha as URLs de conexão**
+
+   - Na página inicial do projeto, desça até **"Connect to your project"**
+   - Clique em **Connect** → **ORM** → **Prisma**
+   - Copie as duas URLs (`DATABASE_URL` e `DIRECT_URL`)
+   - Substitua `postgresql://postgres` por `postgresql://prisma`
+   - Substitua a senha pela senha definida no comando SQL (`custom_password`)
+
+3. **Configure as variáveis de ambiente**
+
+   Copie o arquivo [example.env](example.env) para `.env`:
 
    ```sh
    cp example.env .env
-   # Edite o arquivo .env conforme necessário
    ```
 
-2. **Suba o banco de dados com Docker**
+   Edite o `.env` com as URLs do Supabase:
 
-   Inicie o container do PostgreSQL:
-
-   ```sh
-   docker-compose up -d
+   ```env
+   DATABASE_URL="postgresql://prisma:custom_password@...?pgbouncer=true"
+   DIRECT_URL="postgresql://prisma:custom_password@..."
+   JWT_SECRET_KEY="sua-chave-secreta"
+   FRONTEND_ORIGINS="http://localhost:3000"
    ```
 
-3. **Instale as dependências**
+4. **Instale as dependências**
 
    ```sh
    npm install
    ```
 
-4. **Gere o client do Prisma**
+5. **Gere o client do Prisma**
 
    ```sh
    npm run db:generate
    ```
 
-5. **Configure o schema do banco**
-
-   Edite o arquivo [`prisma/schema.prisma`](prisma/schema.prisma) para definir suas tabelas e modelos.
-
-6. **Execute as migrações para criar as tabelas**
+6. **Envie o schema para o banco**
 
    ```sh
-   npm run db:migrate
+   npm run db:push
    ```
 
 ## Rodando o Projeto
@@ -74,7 +99,6 @@
 │   ├── routes/
 │   └── utils/
 ├── .env
-├── docker-compose.yaml
 ├── package.json
 └── readme.md
 ```
@@ -82,9 +106,4 @@
 ## Comandos Úteis
 
 - Gerar client do Prisma: `npm run db:generate`
-- Rodar migrações: `npm run db:migrate`
-- Subir banco de dados: `docker-compose up -d`
-
----
-
-Nota: O adaptador postgres não está como dependência de desenvolvimento pois não sei se é necessário em runtime
+- Enviar schema para o banco: `npm run db:push`
